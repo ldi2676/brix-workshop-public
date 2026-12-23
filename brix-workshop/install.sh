@@ -10,9 +10,15 @@ docker info >/dev/null
 docker compose version
 # Never adopt another project, mount an existing disk, or deploy in portfolio/dashboard.
 [[ "$(basename "$PWD")" == brix-workshop ]] || { echo 'brix-workshop 디렉터리에서 실행해야 합니다.'; exit 1; }
+for container in $(docker ps -aq --filter label=com.docker.compose.project=brix-workshop); do
+  existing_dir="$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$container")"
+  [[ "$existing_dir" == "$PWD" ]] || { echo '다른 경로에서 실행 중인 Workshop 프로젝트가 있습니다. 기존 설치를 사용하세요.' >&2; exit 1; }
+done
 if [[ ! -e .env ]]; then
   sync_ip="$(tailscale ip -4 2>/dev/null | head -n1 || true)"
-  [[ "$sync_ip" =~ ^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]+\.[0-9]+$ ]] || sync_ip=127.0.0.1
+  [[ "$sync_ip" =~ ^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]+\.[0-9]+$ ]] || {
+    echo 'Tailscale에 로그인하고 연결을 확인한 다음 설치하세요.' >&2; exit 1;
+  }
   printf 'WORK_UID=%s\nWORK_GID=%s\nSYNC_IP=%s\n' "$(id -u)" "$(id -g)" "$sync_ip" > .env
 fi
 chmod 600 .env

@@ -74,6 +74,11 @@ ffmpeg -v error -f lavfi -i color=c=blue:s=2400x1600 -frames:v 1 -threads 1 -y /
 
 
 def main():
+    working_dir = run('docker', 'inspect', '--format',
+                      '{{index .Config.Labels "com.docker.compose.project.working_dir"}}',
+                      'brix-workshop-syncthing-1', capture_output=True).stdout.strip()
+    if Path(working_dir).resolve() != ROOT:
+        raise RuntimeError('The running Workshop belongs to a different checkout; refusing to test it')
     primary_key = key(ROOT/'data/syncthing/config/config.xml')
     primary_id = api(3087,primary_key,'system/status')['myID']
     original = api(3087,primary_key,'config/folders/'+FOLDER)

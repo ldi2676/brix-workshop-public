@@ -15,7 +15,7 @@ from urllib.parse import urlparse
 import psutil
 import httpx
 import uvicorn
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.background import BackgroundTask
@@ -26,6 +26,7 @@ APP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = APP_DIR / "static"
 DATA_DIR = Path(os.getenv("DATA_DIR", "/app/data"))
 SETTINGS_FILE = DATA_DIR / "settings.json"
+ACCESS_FILE = Path("/run/secrets/workshop_access")
 BRIX_NAME = os.getenv("BRIX_NAME", socket.gethostname())
 STARTED_AT = time.monotonic()
 MAC_PATTERN = re.compile(r"^(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$")
@@ -173,22 +174,28 @@ async def index() -> FileResponse:
     return FileResponse(STATIC_DIR / "index.html")
 
 
-@app.api_route("/workshop", methods=["GET"])
-@app.api_route("/workshop/{path:path}", methods=["GET", "PUT", "POST"])
-async def workshop_proxy(request: Request, path: str = ""):
-    """Use the existing private Tailscale origin without exposing another LAN port."""
+def require_owner(request: Request) -> dict:
     try:
-        access = json.loads(Path("/run/secrets/workshop_access").read_text(encoding="utf-8"))
+        access = json.loads(ACCESS_FILE.read_text(encoding="utf-8"))
+        if not isinstance(access, dict) or not all(isinstance(access.get(key), str) and access[key] for key in ("owner", "token")):
+            raise ValueError("Incomplete access configuration")
     except (OSError, ValueError):
         raise HTTPException(503, "Workshop access is not configured")
     if request.headers.get("Tailscale-User-Login") != access.get("owner"):
         raise HTTPException(403, "Open Workshop through your private Tailscale connection")
+    origin = request.headers.get("origin")
+    if request.method != "GET" and origin and urlparse(origin).netloc != request.headers.get("host"):
+        raise HTTPException(403, "Unexpected request origin")
+    return access
+
+
+@app.api_route("/workshop", methods=["GET"])
+@app.api_route("/workshop/{path:path}", methods=["GET", "PUT", "POST"])
+async def workshop_proxy(request: Request, path: str = "", access: dict = Depends(require_owner)):
+    """Use the existing private Tailscale origin without exposing another LAN port."""
     if request.method != "GET":
         if request.headers.get("X-Workshop-Action") != "1":
             raise HTTPException(403, "Missing Workshop action header")
-        origin = request.headers.get("origin")
-        if origin and urlparse(origin).netloc != request.headers.get("host"):
-            raise HTTPException(403, "Unexpected request origin")
     headers = {"X-Workshop-Proxy-Token": access["token"]}
     content = None
     if request.method != "GET":
@@ -235,12 +242,12 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/api/settings")
+@app.get("/api/settings", dependencies=[Depends(require_owner)])
 async def get_settings() -> NasSettings:
     return read_settings()
 
 
-@app.put("/api/settings")
+@app.put("/api/settings", dependencies=[Depends(require_owner)])
 async def put_settings(settings: NasSettings) -> NasSettings:
     try:
         write_settings(settings)
@@ -249,7 +256,7 @@ async def put_settings(settings: NasSettings) -> NasSettings:
     return settings
 
 
-@app.get("/api/overview")
+@app.get("/api/overview", dependencies=[Depends(require_owner)])
 async def overview() -> dict[str, Any]:
     settings = read_settings()
     nas_online, latency_ms = await tcp_probe(settings.host, settings.check_port)
@@ -281,7 +288,7 @@ def nas_wake_ready(settings: NasSettings) -> bool:
     return settings.mac.upper() not in local_macs
 
 
-@app.post("/api/nas/wake")
+@app.post("/api/nas/wake", dependencies=[Depends(require_owner)])
 async def wake_nas() -> dict[str, str]:
     global last_wake_at
     settings = read_settings()

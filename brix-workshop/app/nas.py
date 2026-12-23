@@ -147,7 +147,7 @@ def restore(cfg, rel, sha, destination):
         with session(cfg) as smb:
             with smb.open_file(remote + ".json", "rb") as stream:
                 metadata = json.load(stream)
-            if metadata.get("sha256") != sha or metadata.get("relative_path", rel) != rel:
+            if metadata.get("sha256") != sha or metadata.get("relative_path") != rel:
                 raise ValueError("archive metadata mismatch")
             with smb.open_file(remote, "rb") as source, partial.open("xb") as output:
                 shutil.copyfileobj(source, output, 1024 * 1024)

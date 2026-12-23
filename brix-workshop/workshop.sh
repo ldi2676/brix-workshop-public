@@ -4,6 +4,31 @@ cd -- "$(dirname -- "$0")"
 case "${1:-help}" in
   login) echo 'user: workshop'; cat data/private/syncthing-login.txt;;
   nas) python3 configure-nas.py;;
+  restore)
+    [[ $# == 3 ]] || { echo 'Usage: bash workshop.sh restore <relative-path> <sha256>' >&2; exit 1; }
+    docker compose exec -T worker python - "$2" "$3" <<'PYCODE'
+import json
+import re
+import sys
+from pathlib import Path, PurePosixPath
+from nas import restore
+from worker import FOLDERS
+
+relative, sha = sys.argv[1:]
+source = PurePosixPath(relative)
+if (source.is_absolute() or len(source.parts) < 2 or source.parts[0] not in FOLDERS
+        or any(part.startswith('.') for part in source.parts)
+        or str(source) != relative or not re.fullmatch(r'[0-9a-f]{64}', sha)):
+    raise SystemExit('Invalid relative path or SHA-256')
+root = Path('/data')
+destination = root / 'sync' / '05_RESULTS' / 'Restored' / (sha[:16] + '--' + source.name)
+if destination.parent.resolve() != destination.parent:
+    raise SystemExit('Restore directory must not contain symlinks')
+archive_config = json.loads((root / 'private' / 'nas.json').read_text())
+restore(archive_config, relative, sha, destination)
+print('Verified restore:', destination.relative_to(root / 'sync'))
+PYCODE
+    ;;
   wake) python3 - <<'PYCODE'
 import json,socket,re
 from pathlib import Path
@@ -44,5 +69,5 @@ PYCODE
   logs) docker compose logs --tail=80 worker syncthing;;
   start) docker compose up -d;;
   stop) docker compose stop;;
-  help|*) echo 'bash workshop.sh {login|nas|wake|status|demo|logs|start|stop}';;
+  help|*) echo 'bash workshop.sh {login|nas|restore <relative-path> <sha256>|wake|status|demo|logs|start|stop}';;
 esac

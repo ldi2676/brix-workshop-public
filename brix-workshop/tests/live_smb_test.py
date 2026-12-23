@@ -14,6 +14,7 @@ NAME = 'brix-smb-e2e-' + str(os.getpid())
 NETWORK = NAME + '-net'
 WORKER = NAME + '-worker'
 SERVER = NAME + '-server'
+WORKER_IMAGE = os.environ.get('BRIX_TEST_WORKER_IMAGE', 'brix-workshop-worker:latest')
 
 
 def run(*args, **kwargs):
@@ -57,7 +58,7 @@ def main():
         try:
             run('docker','run','-d','--name',WORKER,'--network',NETWORK,'--user',f'{os.getuid()}:{os.getgid()}',
                 '-e','DATA_ROOT=/data','-e','POLL_SECONDS=1','-e','STABLE_SECONDS=1','-e','RESERVE_GIB=0','-e','MAX_FILE_GIB=1',
-                '-v',f'{data}:/data','brix-workshop-worker:latest',stdout=subprocess.DEVNULL)
+                '-v',f'{data}:/data',WORKER_IMAGE,stdout=subprocess.DEVNULL)
             wait_for('Offline NAS leaves snapshot queued',lambda: next((r for r in rows(db) if r[2]==0),None),60)
             wait_for('Offline SMB connection error is retained',lambda: next((r for r in rows(db) if r[3]),None),65)
             pending=list((data/'state/pending').glob('*.bin'))
@@ -77,8 +78,13 @@ def main():
             for p in files:
                 metadata=json.loads(Path(str(p)+'.json').read_text())
                 assert hashlib.sha256(p.read_bytes()).hexdigest()==metadata['sha256']
+            restored='/data/sync/05_RESULTS/Restored/SMB-E2E-test.txt'
+            run('docker','exec',WORKER,'python','-c',
+                'import json,sys; from nas import restore; restore(json.load(open("/data/private/nas.json")), sys.argv[1], sys.argv[2], sys.argv[3])',
+                '00_SHARED/SMB-E2E-test.txt',hashlib.sha256(first).hexdigest(),restored)
+            assert (data/'sync/05_RESULTS/Restored/SMB-E2E-test.txt').read_bytes()==first
             assert source.read_bytes()==second
-            print('Encrypted SMB backup: two verified versions; original preserved; offline queue drained.',flush=True)
+            print('Encrypted SMB backup: two verified versions; restore verified; original preserved; offline queue drained.',flush=True)
         finally:
             for container in (WORKER,SERVER):
                 r=subprocess.run(['docker','logs','--tail','15',container],text=True,capture_output=True)

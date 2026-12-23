@@ -18,7 +18,7 @@ bash workshop.sh stop
 bash workshop.sh start
 ```
 
-To restore a specific archive version, retrieve the archived file and its companion JSON from the NAS. The JSON includes the original relative path and SHA-256. The worker's `nas.restore` helper verifies both before writing to a new location.
+To restore a specific archive version, read the archived file's companion JSON from the NAS. Pass `relative_path` and `sha256` to `bash workshop.sh restore '<relative-path>' '<sha256>'`. The worker verifies the metadata and remote bytes before writing a new copy in `05_RESULTS/Restored`. An existing output is never overwritten.
 
 The containers use `unless-stopped`. If Tailscale IP assignment races Docker at system startup, the `recover-syncthing-on-boot.sh` helper can restore the failed endpoint after the address is available using a user-owned boot job. See its source before enabling it.
 

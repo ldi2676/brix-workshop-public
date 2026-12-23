@@ -1,6 +1,6 @@
 # BRIX HUB Dashboard
 
-The dashboard provides the private HTTP origin for Workshop as well as the existing host and NAS status page. It uses Tailscale Serve for authenticated access to the Workshop and forwards requests to the worker on localhost.
+The dashboard provides the private HTTP origin for Workshop as well as the host and NAS status page. It uses Tailscale Serve for authenticated access to Workshop and its settings/status APIs, and forwards file requests to the worker on localhost. Use the same Tailscale user that configured Workshop; the `/health` endpoint is available locally for diagnostics.
 
 Setup:
 
