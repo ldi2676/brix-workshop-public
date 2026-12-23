@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0b1020">
+    <meta name="description" content="BRIX와 NAS 상태를 확인하는 개인용 관리 대시보드">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="stylesheet" href="/static/style.css">
+    <title>BRIX HUB</title>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">PRIVATE HOME CONSOLE</p>
+          <h1>BRIX <span>HUB</span></h1>
+        </div>
+        <div class="top-actions">
+          <a class="secondary" href="/workshop/">Workshop</a>
+          <span id="refreshState" class="sync-dot" title="연결 상태"></span>
+          <button id="refreshButton" class="icon-button" type="button" aria-label="새로고침">↻</button>
+          <button id="settingsButton" class="icon-button" type="button" aria-label="설정">⚙</button>
+        </div>
+      </header>
+
+      <section class="hero panel">
+        <div>
+          <p class="label">SERVER STATUS</p>
+          <div class="status-line"><span class="live-dot"></span><strong id="serverStatus">연결 중</strong></div>
+          <p id="lastUpdated" class="muted">상태를 불러오는 중입니다.</p>
+        </div>
+        <div class="hero-name">
+          <span>HOST</span>
+          <strong id="brixName">brix-hub</strong>
+        </div>
+      </section>
+
+      <section class="metric-grid" aria-label="BRIX 시스템 상태">
+        <article class="metric panel">
+          <div class="metric-title"><span>CPU</span><strong id="cpuValue">--%</strong></div>
+          <div class="meter"><i id="cpuMeter"></i></div>
+          <p>현재 사용률</p>
+        </article>
+        <article class="metric panel">
+          <div class="metric-title"><span>MEMORY</span><strong id="memoryValue">--%</strong></div>
+          <div class="meter"><i id="memoryMeter"></i></div>
+          <p id="memoryDetail">-- / -- GB</p>
+        </article>
+        <article class="metric panel">
+          <div class="metric-title"><span>DISK</span><strong id="diskValue">--%</strong></div>
+          <div class="meter"><i id="diskMeter"></i></div>
+          <p id="diskDetail">-- / -- GB</p>
+        </article>
+        <article class="metric panel">
+          <div class="metric-title"><span>TEMP</span><strong id="temperatureValue">--°C</strong></div>
+          <div class="meter"><i id="temperatureMeter"></i></div>
+          <p id="uptimeDetail">가동 시간 --</p>
+        </article>
+      </section>
+
+      <section class="nas panel">
+        <div class="nas-heading">
+          <div>
+            <p class="label">NETWORK STORAGE</p>
+            <h2 id="nasName">NAS</h2>
+          </div>
+          <span id="nasBadge" class="badge pending">미설정</span>
+        </div>
+        <div class="nas-info">
+          <div><span>ADDRESS</span><strong id="nasAddress">설정 필요</strong></div>
+          <div><span>CHECK</span><strong id="nasLatency">--</strong></div>
+        </div>
+        <p id="nasHint" class="hint">오른쪽 위 설정에서 NAS 정보를 입력하세요.</p>
+        <div class="action-row">
+          <button id="wakeButton" class="primary" type="button" disabled>NAS 켜기</button>
+          <a id="dsmButton" class="secondary disabled" href="#" target="_blank" rel="noreferrer">DSM 열기</a>
+        </div>
+      </section>
+
+      <footer>
+        <span>Tailscale 전용 연결</span>
+        <span>10초마다 자동 갱신</span>
+      </footer>
+    </main>
+
+    <dialog id="settingsDialog">
+      <form id="settingsForm">
+        <div class="dialog-head">
+          <div><p class="label">CONFIGURATION</p><h2>NAS 설정</h2></div>
+          <button id="closeSettings" class="icon-button" type="button" aria-label="닫기">×</button>
+        </div>
+
+        <label>표시 이름<input id="nameInput" name="name" maxlength="40" value="NAS" required></label>
+        <label>NAS IP 또는 호스트명<input id="hostInput" name="host" maxlength="253" placeholder="예: 192.168.1.10"></label>
+        <div class="form-grid">
+          <label>상태 확인 포트<input id="portInput" name="check_port" type="number" min="1" max="65535" value="5001" required></label>
+          <label>MAC 주소<input id="macInput" name="mac" maxlength="17" placeholder="AA:BB:CC:DD:EE:FF"></label>
+        </div>
+        <label>DSM 주소<input id="urlInput" name="dsm_url" type="url" maxlength="500" placeholder="https://192.168.1.10:5001"></label>
+        <label>WOL 브로드캐스트 주소<input id="broadcastInput" name="wol_broadcast" maxlength="45" value="192.168.1.255" required></label>
+        <p class="form-help">NAS에서 Wake-on-LAN을 먼저 켜야 “NAS 켜기”가 작동합니다. 비밀번호는 저장하지 않습니다.</p>
+        <p id="formError" class="form-error" role="alert"></p>
+        <button class="primary full" type="submit">설정 저장</button>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>

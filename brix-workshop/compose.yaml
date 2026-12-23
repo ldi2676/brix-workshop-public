@@ -1,0 +1,58 @@
+name: brix-workshop
+services:
+  syncthing:
+    image: syncthing/syncthing:latest
+    hostname: brix-workshop
+    environment:
+      PUID: "${WORK_UID}"
+      PGID: "${WORK_GID}"
+      UMASK: "0077"
+      STGUIADDRESS: "0.0.0.0:8384"
+    volumes:
+      - ./data/syncthing:/var/syncthing
+      - ./data/sync:/var/syncthing/workspace
+    ports:
+      - "127.0.0.1:3087:8384"
+      - "${SYNC_IP}:3088:22000/tcp"
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 0.75
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "2"}
+  worker:
+    build: ./app
+    network_mode: host
+    user: "${WORK_UID}:${WORK_GID}"
+    environment:
+      DATA_ROOT: /data
+      PYTHONUNBUFFERED: "1"
+      MAX_FILE_GIB: "4"
+      SPOOL_GIB: "16"
+      RESERVE_GIB: "20"
+      POLL_SECONDS: "20"
+      STABLE_SECONDS: "40"
+      WORKSHOP_WEB_HOST: "127.0.0.1"
+      WORKSHOP_WEB_PORT: "3089"
+      WORKSHOP_SYNCTHING_URL: "http://127.0.0.1:3087"
+      WORKSHOP_NAS_INTERFACES: "${WORKSHOP_NAS_INTERFACES:-}"
+      WORKSHOP_NAS_SUBNET: "${WORKSHOP_NAS_SUBNET:-}"
+    volumes:
+      - ./data/sync:/data/sync
+      - ./data/state:/data/state
+      - ./data/private/nas:/data/private
+      - ./data/private/workshop-access.json:/run/secrets/workshop_access:ro
+      - ./data/private/workshop-syncthing.json:/run/secrets/workshop_syncthing:ro
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 768m
+    cpus: 1.25
+    pids_limit: 100
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "3"}

@@ -1,0 +1,27 @@
+services:
+  dashboard:
+    build: .
+    container_name: brix-hub-dashboard
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      DASHBOARD_HOST: 127.0.0.1
+      DASHBOARD_PORT: 8080
+      DATA_DIR: /app/data
+      BRIX_NAME: brix-hub
+      TZ: Asia/Seoul
+    volumes:
+      - dashboard-data:/app/data
+      - ../brix-workshop/data/private/workshop-access.json:/run/secrets/workshop_access:ro
+      - /sys/class/thermal:/host/sys/class/thermal:ro
+      - /sys/class/hwmon:/host/sys/class/hwmon:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  dashboard-data:

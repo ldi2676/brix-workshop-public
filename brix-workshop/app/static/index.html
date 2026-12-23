@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BRIX Workshop</title>
+    <link rel="stylesheet" href="/workshop/style.css" />
+    <script defer src="/workshop/app.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <a class="home" href="/">BRIX HUB</a>
+          <h1>Workshop</h1>
+        </div>
+        <button id="refresh" class="secondary">새로고침</button>
+      </header>
+      <section class="panel upload">
+        <div>
+          <h2>파일 작업 시작</h2>
+          <p>파일과 작업을 선택하면 결과가 자동으로 생성됩니다.</p>
+        </div>
+        <form id="upload-form">
+          <label for="folder">작업 유형</label
+          ><select id="folder">
+            <option value="01_SORT">자동 분류</option>
+            <option value="00_SHARED">공유 및 백업</option>
+            <option value="02_MP3">MP3 추출</option>
+            <option value="03_MP4_720P">MP4 · 720p 변환</option>
+            <option value="04_JPG">JPG · 이미지 변환</option></select
+          ><label class="drop" for="files" id="drop"
+            ><strong>파일을 선택하거나 끌어 놓으세요</strong
+            ><small>파일당 최대 4 GB</small
+            ><input id="files" type="file" multiple required /></label
+          ><button id="submit" type="submit">작업 시작</button
+          ><progress id="progress" max="1" value="0" hidden></progress>
+          <p id="upload-message" role="status"></p>
+        </form>
+      </section>
+      <nav aria-label="작업 메뉴">
+        <button class="tab active" data-tab="jobs">
+          작업 내역 <span id="job-count"></span></button
+        ><button class="tab" data-tab="files">파일 및 결과</button
+        ><button class="tab" data-tab="duplicates">
+          중복 파일 <span id="duplicate-count"></span></button
+        ><button class="tab" data-tab="sync">PC 동기화</button
+        ><button class="tab" data-tab="nas">NAS 백업</button>
+      </nav>
+      <section id="jobs" class="panel view">
+        <h2>최근 작업</h2>
+        <div id="job-list" class="list"></div>
+      </section>
+      <section id="files" class="panel view" hidden>
+        <h2>파일 및 결과물</h2>
+        <div class="filters">
+          <input
+            id="file-search"
+            type="search"
+            placeholder="파일 검색"
+          /><select id="file-filter">
+            <option value="">전체 폴더</option>
+            <option value="05_RESULTS/">결과물</option>
+            <option value="00_SHARED/">공유</option>
+            <option value="01_SORT/">분류 원본</option>
+            <option value="02_MP3/">MP3 원본</option>
+            <option value="03_MP4_720P/">MP4 원본</option>
+            <option value="04_JPG/">JPG 원본</option>
+          </select>
+        </div>
+        <div id="file-list" class="list"></div>
+      </section>
+      <section id="duplicates" class="panel view" hidden>
+        <h2>내용이 동일한 파일</h2>
+        <p>SHA-256이 같은 원본 파일을 묶어 표시합니다. 원본은 유지합니다.</p>
+        <div id="duplicate-list" class="list"></div>
+      </section>
+      <section id="sync" class="panel view" hidden>
+        <h2>PC 자동 동기화</h2>
+        <p>
+          PC에 Syncthing을 설치하고 아래 BRIX 기기 ID와 직접 연결 주소를
+          추가하세요.
+        </p>
+        <label>BRIX 기기 ID<input id="sync-id" readonly /></label
+        ><label>직접 연결 주소<input id="sync-address" readonly /></label>
+        <p>
+          PC의 Syncthing에서 “기기 ID 표시”로 PC ID를 복사한 후 아래에
+          등록하세요. PC에서 BRIX Workshop 공유 요청을 수락하고 새 폴더를
+          선택하면 됩니다.
+        </p>
+        <form id="sync-form">
+          <label for="peer-name">PC 이름</label
+          ><input id="peer-name" maxlength="64" placeholder="예: OMEN" /><label
+            for="peer-id"
+            >PC의 Syncthing 기기 ID</label
+          ><input
+            id="peer-id"
+            required
+            placeholder="AAAAAAA-BBBBBBB-..."
+            spellcheck="false"
+          /><button type="submit">PC 등록</button>
+          <p id="sync-message" role="status"></p>
+        </form>
+        <div id="peer-list" class="list"></div>
+      </section>
+      <section id="nas" class="panel view" hidden>
+        <h2>NAS 자동 백업</h2>
+        <p id="nas-summary" role="status"></p>
+        <p>
+          NAS에서 Workshop 전용 SMB 공유 폴더와 읽기/쓰기 계정을 한 번
+          설정하세요. 파일은 검증된 뒤 백업 대기열에서 제거됩니다.
+        </p>
+        <button type="button" id="wake" class="secondary">NAS 켜기</button>
+        <form id="nas-form">
+          <label for="nas-server">NAS 내부 IP</label
+          ><input id="nas-server" required placeholder="192.168.1.10" /><label
+            for="nas-share"
+            >전용 공유 폴더</label
+          ><input id="nas-share" required value="BRIX-Archive" /><label
+            for="nas-user"
+            >전용 사용자 이름</label
+          ><input id="nas-user" required autocomplete="username" /><label
+            for="nas-password"
+            >비밀번호</label
+          ><input
+            id="nas-password"
+            type="password"
+            required
+            autocomplete="current-password"
+          /><button type="submit">백업 설정 저장</button>
+          <p id="nas-message" role="status"></p>
+        </form>
+      </section>
+      <footer>BRIX Workshop · Tailscale 개인 연결</footer>
+    </main>
+  </body>
+</html>

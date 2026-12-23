@@ -1,0 +1,10 @@
+{
+  "name": "BRIX HUB",
+  "short_name": "BRIX HUB",
+  "description": "BRIX와 NAS 상태를 확인하는 개인용 관리 대시보드",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#0b1020",
+  "lang": "ko"
+}
